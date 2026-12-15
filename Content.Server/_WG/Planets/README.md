@@ -2,7 +2,7 @@
 
 Planets you can fly to, land on and crash into. Each world of the sector's star system that has a Wolfgate surface is
 a stack of CE z-levels: an orbit layer, air layers and the ground. Ships hop into orbit from the sector with the
-shuttle console's orbit button (an unsanctioned world asks first), descend through the atmosphere on landing
+shuttle console's orbit button (an unsanctioned world asks first, in the surface's own words if it has an `entryWarning`), descend through the atmosphere on landing
 thrusters, lift off again, and land hard, skid, break up or crash when lift is lost. Hulls that stop keeping station
 fall out of orbit, and a world's gravity well pulls adrift hulls in from the sector. A crash section still skidding
 8 s after the breakup (`WGFlightSystem.DebrisSettleTime`) is wedged against the others; it is stopped and made static
@@ -61,7 +61,7 @@ of day, weather and gravity, and `wgplanet` to build a star system's worlds.
 Seasons and climate: a world's `wgPlanetWeather` lists `seasons`, looped in order from a random one each round (one
 season is perpetual, none means no seasons). Asclepiu runs spring, summer, autumn and winter, 90 minutes each (a year is
 six local days; winter snows and fogs, summer storms); Merak dry and dust seasons, Aerumna dry and monsoon, Thrascias a
-perpetual deep winter, Fervidus and Carcinoma none. A season weights the world's storms or brings its own, stretches
+perpetual deep winter, Fervidus and Carcinoma none. A world whose `wgPlanetWeather` is `perpetual` never clears: storm follows storm, and its cycle runs whether or not `wg.planet_weather` is on (Vallum, where it always rains). A season weights the world's storms or brings its own, stretches
 clear spells and shifts the temperature. `WGPlanetWeatherSystem` rolls each world's weather three hours ahead
 (`WGPlanetWeatherComponent.Upcoming`, `TryGetSchedule`), rolled again when an admin sets the weather or the season,
 so the forecast is what happens. `WGPlanetClimateSystem` sets the outdoor air: the ground's air temperature plus the
@@ -110,7 +110,8 @@ never generates a chunk outside it (`BiomeSystem.WGBounds`), an impassable bound
 below it, the radar draws nothing past it, a hull can't enter the atmosphere unless it is wholly inside, one adrift out
 there is pulled back to the edge before it falls, and one flying out in the air is turned back (`WGPlanetDragSystem`).
 `WGPlanetPreloadSystem` then generates the whole circle, nearest the centre first and `wg.planet_preload_budget` ms a
-tick, one world at a time, and walls the outermost ring of tiles with the surface's `boundaryWall`; a preloaded ground
+tick, one world at a time, and lays the last two tiles inside the edge in the surface's `boundaryTile`, sheer rock
+with the barrier at its inner edge (a rim of tiles and no entities; `boundaryWall` lays one wall a tile instead); a preloaded ground
 (`WGPlanetPreloadedComponent`) keeps its tiles and decals for good. Its trees, rocks and plants are stashed instead
 (`BiomeSystem.WGStash`, `wg.planet_terrain_stash`): once everything that needed them in place has been placed, the
 preload puts away the untouched biome entities of every chunk nobody is near, the loader lays them again from the
@@ -202,8 +203,8 @@ all of it, and `AerumnaBiomeTest` samples the whole surface for the tile set, ea
 Aerumna is the xenonids' homeworld. About 8% of its surface is hive (`WGAerumnaHive`, laid last so its ground wins where regions
 overlap): dark crust under wild weeds, with small resin chambers (a ring of resin walls with gaps and doors round a floor of weeds and
 eggs), dormant eggs in clusters inside them, and thicker drone, runner and spitter wildlife than the rest of the planet
-(`WGFaunaAerumnaHive`), all wild xeno castes that ghosts may take (`WGPlanetWildlifeKeepsRole` keeps the ghost role
-`WGPlanetFaunaSystem` strips from other wildlife). The wild weeds (`WGXenoWeedsWild`, `_WG/Xenonids/Wild`) never spread and any hive's own weeds replace them. A wild
+(`WGFaunaAerumnaHive`). These wild xenos are AI-only. Ghosts can take members of a wild hive's brood.
+The wild weeds (`WGXenoWeedsWild`, `_WG/Xenonids/Wild`) never spread and any hive's own weeds replace them. A wild
 egg (`WGXenoEggWild`) comes grown and opens for whoever walks up to it, like any egg, so it is the real infection; it never turns fragile.
 Aerumna's living hives grow in its cavern, each by a mouth with a resin spire on its lip (`_WG/Xenonids/Wild`). Mouths to
 the cavern may open on hive ground but never through a wall, door or egg.
@@ -639,6 +640,8 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Resources/Textures/_WG/Planets/Objects/jetpack_atmospheric.rsi/`](../../../Resources/Textures/_WG/Planets/Objects/jetpack_atmospheric.rsi/)
 - [`Resources/Textures/_WG/Planets/Objects/parachute.rsi/`](../../../Resources/Textures/_WG/Planets/Objects/parachute.rsi/)
 - [`Resources/Textures/_WG/Planets/Structures/flesh_trees.rsi/`](../../../Resources/Textures/_WG/Planets/Structures/flesh_trees.rsi/)
+- [`Resources/Textures/_WG/Planets/Tiles/attributions.yml`](../../../Resources/Textures/_WG/Planets/Tiles/attributions.yml)
+- [`Resources/Textures/_WG/Planets/Tiles/rim_rock.png`](../../../Resources/Textures/_WG/Planets/Tiles/rim_rock.png)
 
 ### Audio
 
