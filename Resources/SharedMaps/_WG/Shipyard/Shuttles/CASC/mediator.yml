@@ -4,8 +4,8 @@ meta:
   engineVersion: 297.0.0
   forkId: ""
   forkVersion: ""
-  time: 12/19/2026 12:10:47
-  entityCount: 388
+  time: 12/19/2026 13:30:41
+  entityCount: 390
 maps: []
 grids:
 - 1
@@ -1240,6 +1240,22 @@ entities:
     - type: Transform
       parent: 1
       pos: -3.5,1.5
+- proto: DefibrillatorCabinetFilled
+  entities:
+  - uid: 390
+    components:
+    - type: Transform
+      parent: 1
+      rot: 1.5707963267948966 rad
+      pos: -3.5,0.5
+- proto: ExtinguisherCabinetFilled
+  entities:
+  - uid: 389
+    components:
+    - type: Transform
+      parent: 1
+      rot: 3.141592653589793 rad
+      pos: 1.5,-0.5
 - proto: FaxMachineShip
   entities:
   - uid: 157
@@ -2452,112 +2468,112 @@ entities:
     - type: Transform
       parent: 1
       pos: -3.5,0.5
-  - uid: 359
+  - uid: 342
     components:
     - type: Transform
       parent: 1
       pos: 2.5,5.5
-  - uid: 360
+  - uid: 343
     components:
     - type: Transform
       parent: 1
       pos: 1.5,5.5
-  - uid: 362
+  - uid: 344
     components:
     - type: Transform
       parent: 1
       pos: -1.5,5.5
-  - uid: 363
+  - uid: 345
     components:
     - type: Transform
       parent: 1
       pos: -2.5,5.5
-  - uid: 364
+  - uid: 346
     components:
     - type: Transform
       parent: 1
       pos: -0.5,5.5
-  - uid: 365
+  - uid: 347
     components:
     - type: Transform
       parent: 1
       pos: 0.5,5.5
-  - uid: 366
+  - uid: 348
     components:
     - type: Transform
       parent: 1
       pos: -2.5,4.5
-  - uid: 367
+  - uid: 349
     components:
     - type: Transform
       parent: 1
       pos: 2.5,4.5
 - proto: WallPlastitaniumDiagonal
   entities:
-  - uid: 342
+  - uid: 350
     components:
     - type: Transform
       parent: 1
       rot: -1.5707963267948966 rad
       pos: 4.5,2.5
-  - uid: 343
-    components:
-    - type: Transform
-      parent: 1
-      pos: -4.5,2.5
-  - uid: 344
-    components:
-    - type: Transform
-      parent: 1
-      rot: 1.5707963267948966 rad
-      pos: -4.5,4.5
-  - uid: 345
-    components:
-    - type: Transform
-      parent: 1
-      rot: 3.141592653589793 rad
-      pos: 4.5,4.5
-  - uid: 346
-    components:
-    - type: Transform
-      parent: 1
-      rot: -1.5707963267948966 rad
-      pos: -2.5,8.5
-  - uid: 347
-    components:
-    - type: Transform
-      parent: 1
-      rot: -1.5707963267948966 rad
-      pos: 0.5,8.5
-  - uid: 348
-    components:
-    - type: Transform
-      parent: 1
-      pos: -0.5,8.5
-  - uid: 349
-    components:
-    - type: Transform
-      parent: 1
-      pos: 2.5,8.5
-  - uid: 350
-    components:
-    - type: Transform
-      parent: 1
-      rot: 1.5707963267948966 rad
-      pos: -1.5,-3.5
   - uid: 351
     components:
     - type: Transform
       parent: 1
-      rot: 3.141592653589793 rad
-      pos: 1.5,-3.5
+      pos: -4.5,2.5
   - uid: 352
     components:
     - type: Transform
       parent: 1
       rot: 1.5707963267948966 rad
-      pos: -6.5,-1.5
+      pos: -4.5,4.5
   - uid: 353
+    components:
+    - type: Transform
+      parent: 1
+      rot: 3.141592653589793 rad
+      pos: 4.5,4.5
+  - uid: 354
+    components:
+    - type: Transform
+      parent: 1
+      rot: -1.5707963267948966 rad
+      pos: -2.5,8.5
+  - uid: 355
+    components:
+    - type: Transform
+      parent: 1
+      rot: -1.5707963267948966 rad
+      pos: 0.5,8.5
+  - uid: 356
+    components:
+    - type: Transform
+      parent: 1
+      pos: -0.5,8.5
+  - uid: 357
+    components:
+    - type: Transform
+      parent: 1
+      pos: 2.5,8.5
+  - uid: 358
+    components:
+    - type: Transform
+      parent: 1
+      rot: 1.5707963267948966 rad
+      pos: -1.5,-3.5
+  - uid: 359
+    components:
+    - type: Transform
+      parent: 1
+      rot: 3.141592653589793 rad
+      pos: 1.5,-3.5
+  - uid: 360
+    components:
+    - type: Transform
+      parent: 1
+      rot: 1.5707963267948966 rad
+      pos: -6.5,-1.5
+  - uid: 361
     components:
     - type: Transform
       parent: 1
@@ -2565,32 +2581,32 @@ entities:
       pos: 6.5,-1.5
 - proto: WallReinforced
   entities:
-  - uid: 354
+  - uid: 362
     components:
     - type: Transform
       parent: 1
       pos: -1.5,6.5
-  - uid: 355
+  - uid: 363
     components:
     - type: Transform
       parent: 1
       pos: -0.5,6.5
-  - uid: 356
+  - uid: 364
     components:
     - type: Transform
       parent: 1
       pos: 1.5,6.5
-  - uid: 357
+  - uid: 365
     components:
     - type: Transform
       parent: 1
       pos: 0.5,6.5
-  - uid: 358
+  - uid: 366
     components:
     - type: Transform
       parent: 1
       pos: 3.5,5.5
-  - uid: 361
+  - uid: 367
     components:
     - type: Transform
       parent: 1
