@@ -399,6 +399,18 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (toCoordinates == null)
             return;
 
+        // WOLFGATE(LiveFixes) START: what the gun was aimed at can be deleted mid-burst, which ends the burst
+        if (!toCoordinates.Value.IsValid(EntityManager))
+        {
+            gun.ShootCoordinates = null;
+            gun.Target = null;
+            gun.BurstActivated = false;
+            gun.BurstShotsCount = 0;
+            gun.ShotCounter = 0;
+            return;
+        }
+        // WOLFGATE END
+
         var curTime = Timing.CurTime;
 
         // check if anything wants to prevent shooting
@@ -885,6 +897,17 @@ public abstract partial class SharedGunSystem : EntitySystem
         // End DeltaV additions
 
         RaiseLocalEvent(gun, ref ev);
+
+        // WOLFGATE(Weapons) START: the holder's own aim counts after the grip and the attachments
+        if (comp.Holder is { } wgHolder)
+        {
+            var wgSpread = new Content.Shared._WG.Weapons.WGHeldGunSpreadEvent((gun, comp), ev.MinAngle, ev.MaxAngle, ev.AngleIncrease);
+            RaiseLocalEvent(wgHolder, ref wgSpread);
+            ev.MinAngle = wgSpread.MinAngle;
+            ev.MaxAngle = wgSpread.MaxAngle;
+            ev.AngleIncrease = wgSpread.AngleIncrease;
+        }
+        // WOLFGATE END
 
         if (comp.SoundGunshotModified != ev.SoundGunshot)
         {

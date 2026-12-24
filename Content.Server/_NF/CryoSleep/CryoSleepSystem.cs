@@ -160,7 +160,14 @@ public sealed partial class CryoSleepSystem : SharedCryoSleepSystem
         {
             AlternativeVerb verb = new()
             {
-                Act = () => InsertBody(args.User, component, false),
+                // WOLFGATE(CharacterSize) START: not by choice with someone on your shoulders
+                // Act = () => InsertBody(args.User, component, false),
+                Act = () =>
+                {
+                    if (EntityManager.System<Content.Shared._WG.CharacterSize.SharedCharacterSizeSystem>().MayPutIn(args.User, args.User))
+                        InsertBody(args.User, component, false);
+                },
+                // WOLFGATE END
                 Category = VerbCategory.Insert,
                 Text = Loc.GetString("medical-scanner-verb-enter")
             };
@@ -206,6 +213,9 @@ public sealed partial class CryoSleepSystem : SharedCryoSleepSystem
 
     private void OnEntityDragDropped(EntityUid uid, CryoSleepComponent component, DragDropTargetEvent args)
     {
+        if (!EntityManager.System<Content.Shared._WG.CharacterSize.SharedCharacterSizeSystem>().MayPutIn(args.User, args.Dragged)) // WOLFGATE(CharacterSize): not by choice with someone on your shoulders
+            return;
+
         if (InsertBody(args.Dragged, component, false))
         {
             args.Handled = true;
@@ -222,6 +232,7 @@ public sealed partial class CryoSleepSystem : SharedCryoSleepSystem
 
         var mobQuery = GetEntityQuery<MobStateComponent>();
         var xformQuery = GetEntityQuery<TransformComponent>();
+        EntityManager.System<Content.Server._WG.CharacterSize.CharacterSizeSystem>().SetRiderDown(toInsert.Value); // WOLFGATE(CharacterSize): whoever is put in goes without the one on their shoulders
         // Refuse to accept "passengers" (e.g. pet felinids in bags)
         string? name = _shipyard.FoundOrganics(toInsert.Value, mobQuery, xformQuery);
         if (name is not null)
@@ -281,6 +292,9 @@ public sealed partial class CryoSleepSystem : SharedCryoSleepSystem
     public void CryoStoreBody(EntityUid bodyId, EntityUid cryopod)
     {
         if (!TryComp<CryoSleepComponent>(cryopod, out var cryo))
+            return;
+
+        if (WgIsStored(bodyId)) // WOLFGATE(Roles): a dialog answered after the pod had put the body away
             return;
 
         NetUserId? id = null;
@@ -381,6 +395,7 @@ public sealed partial class CryoSleepSystem : SharedCryoSleepSystem
         else if (TryComp<MetaDataComponent>(bodyId, out var metadata))
         {
             characterName = metadata.EntityName;
+            WgReopenMindlessJob(bodyId); // WOLFGATE(Roles): a body its player has left gives its job back too
         }
 
         var storage = GetStorageMap();

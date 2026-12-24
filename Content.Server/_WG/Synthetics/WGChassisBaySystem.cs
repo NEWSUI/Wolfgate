@@ -43,6 +43,7 @@ public sealed partial class WGChassisBaySystem : SharedWGSyntheticsSystem
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private ItemSlotsSystem _itemSlots = default!;
     [Dependency] private SiliconChargeSystem _siliconCharge = default!;
     [Dependency] private SynthBatteryPowerSystem _synthPower = default!;
@@ -393,6 +394,8 @@ public sealed partial class WGChassisBaySystem : SharedWGSyntheticsSystem
         if (user != body.Owner)
             _popup.PopupEntity(Loc.GetString("wg-chassis-bay-installed-other", ("item", item)), body, body);
 
+        var repaired = new WGChassisRepairedEvent(user, WGChassisRepair.Installed, item);
+        RaiseLocalEvent(body, ref repaired);
         return true;
     }
 
@@ -536,7 +539,8 @@ public sealed partial class WGChassisBaySystem : SharedWGSyntheticsSystem
 
     private void OnGetVerbs(Entity<WGChassisComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
     {
-        if (!args.CanAccess || !args.CanInteract || args.Hands == null || !IsSynthetic(ent))
+        if (!args.CanAccess || !args.CanInteract || args.Hands == null || !IsSynthetic(ent)
+            || !_interaction.WgMayUse(args.User, ent, operate: true))
             return;
 
         var user = args.User;
