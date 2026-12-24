@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/24/2026 11:00:27
-  entityCount: 420
+  entityCount: 421
 maps: []
 grids:
 - 1
@@ -2734,4 +2734,11 @@ entities:
       parent: 1
       rot: 3.141592653589793 rad
       pos: 5.5,4.5
+- proto: WGSpawnBorgAiShip
+  entities:
+  - uid: 421
+    components:
+    - type: Transform
+      parent: 1
+      pos: -3.5,-1.5
 ...

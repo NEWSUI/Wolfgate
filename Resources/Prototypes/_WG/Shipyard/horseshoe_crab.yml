@@ -4,11 +4,13 @@
   id: WGHorseshoeCrab
   parent: BaseVessel
   name: 'AI Horseshoe Crab'
-  description: 'Ale Industries presents a salvage vessel piloted by an AI and powered by a bananium generator, the "Horseshoe Crab" is equipped with two Phalanx-type Close-In Weapon Systems, and the Machine required to mantain and operate multiple cyborg.'
-  price: 88908 # appraised at 77090
+  description: 'Ale Industries presents a salvage vessel piloted by an AI and powered by a bananium generator, the "Horseshoe Crab" is equipped with two Phalanx-type Close-In Weapon Systems, and the machines required to maintain and operate multiple cyborgs.'
+  price: 91008 # appraised at 77090, plus 2100 for the AI cyborg
   category: Small # 189 tiles
   group: Shipyard
   shuttlePath: /SharedMaps/_WG/Shipyard/Shuttles/horseshoe_crab.yml
+  tags:
+  - WGAiVessel
   guidebookPage: null
   class:
   - Salvage
