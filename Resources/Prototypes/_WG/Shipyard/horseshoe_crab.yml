@@ -1,0 +1,35 @@
+#Author: SUI  (Discord)
+
+- type: vessel
+  id: WGHorseshoeCrab
+  parent: BaseVessel
+  name: 'AI Horseshoe Crab'
+  description: 'Ale Industries presents a salvage vessel piloted by an AI and powered by a bananium generator, the "Horseshoe Crab" is equipped with two Phalanx-type Close-In Weapon Systems, and the Machine required to mantain and operate multiple cyborg.'
+  price: 88908 # appraised at 77090
+  category: Small # 189 tiles
+  group: Shipyard
+  shuttlePath: /SharedMaps/_WG/Shipyard/Shuttles/horseshoe_crab.yml
+  guidebookPage: null
+  class:
+  - Salvage
+  - Civilian
+  engine:
+  - Bananium
+
+- type: gameMap
+  id: WGHorseshoeCrab
+  mapName: 'Horseshoe Crab'
+  mapPath: /SharedMaps/_WG/Shipyard/Shuttles/horseshoe_crab.yml
+  minPlayers: 0
+  stations:
+    WGHorseshoeCrab:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Horseshoe Crab CIV{1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]
