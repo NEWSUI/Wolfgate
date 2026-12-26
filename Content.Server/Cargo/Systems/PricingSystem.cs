@@ -78,11 +78,11 @@ public sealed partial class PricingSystem : EntitySystem
                     mostValuable.Pop();
             });
 
-            shell.WriteLine($"Grid {gid} appraised to {value} spesos.");
+            shell.WriteLine($"Grid {gid} appraised to {value} thalers.");
             shell.WriteLine($"The top most valuable items were:");
             foreach (var (price, ent) in mostValuable)
             {
-                shell.WriteLine($"- {ToPrettyString(ent)} @ {price} spesos");
+                shell.WriteLine($"- {ToPrettyString(ent)} @ {price} thalers");
             }
         }
     }
@@ -312,7 +312,8 @@ public sealed partial class PricingSystem : EntitySystem
 
         // Can't use static price with stackprice
         var oldPrice = price;
-        price += GetStackPrice(uid);
+        // price += GetStackPrice(uid);
+        price += WgStackPrice(uid, currentGrid); // WOLFGATE(ScratchTickets): tickets resell at half price where they were bought, in a pile too
 
         if (oldPrice.Equals(price))
         {

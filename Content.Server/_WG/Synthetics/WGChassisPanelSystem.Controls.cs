@@ -7,6 +7,7 @@ using Content.Shared._HL.Silicons.Synths.Battery;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.Synthetics;
 using Content.Shared._WG.Wolfmed.Compat;
+using Content.Shared._WG.Wolfmed.Hud;
 using Content.Shared.Body.Part;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage;
@@ -102,7 +103,7 @@ public sealed partial class WGChassisPanelSystem
 
     private void OnIsolateMessage(Entity<WGChassisComponent> ent, ref WGChassisIsolatePartMessage args)
     {
-        if (!CanSelfControl(ent, args.Actor))
+        if (!CanControl(ent, args.Actor))
             return;
 
         if (TryGetEntity(args.Part, out var part))
@@ -111,7 +112,7 @@ public sealed partial class WGChassisPanelSystem
 
     private void OnDetachMessage(Entity<WGChassisComponent> ent, ref WGChassisDetachPartMessage args)
     {
-        if (!CanSelfControl(ent, args.Actor))
+        if (!CanControl(ent, args.Actor))
             return;
 
         if (TryGetEntity(args.Part, out var part))
@@ -120,7 +121,7 @@ public sealed partial class WGChassisPanelSystem
 
     private void OnRebootMessage(Entity<WGChassisComponent> ent, ref WGChassisRebootMessage args)
     {
-        if (!CanSelfControl(ent, args.Actor))
+        if (!CanControl(ent, args.Actor))
             return;
 
         TryReboot(ent, args.Actor);
@@ -128,20 +129,36 @@ public sealed partial class WGChassisPanelSystem
 
     private void OnOverclockMessage(Entity<WGChassisComponent> ent, ref WGChassisOverclockMessage args)
     {
-        if (!CanSelfControl(ent, args.Actor))
+        if (!CanControl(ent, args.Actor))
             return;
 
         SetOverclock(ent, args.On, args.Actor);
     }
 
+    private void OnMuteSoftwareMessage(Entity<WGChassisComponent> ent, ref WGChassisMuteSoftwareMessage args)
+    {
+        if (!CanControl(ent, args.Actor))
+            return;
+
+        SetMuteSoftware(ent, args.On, args.Actor);
+    }
+
+    private void OnMuteBatteryMessage(Entity<WGChassisComponent> ent, ref WGChassisMuteBatteryMessage args)
+    {
+        if (!CanControl(ent, args.Actor))
+            return;
+
+        SetMuteBattery(ent, args.On, args.Actor);
+    }
+
     /// <summary>
     /// A dead or shut-down chassis can't work its own panel, nor one strapped into a mech, whose hands it would free;
-    /// a mechanic's link still can.
+    /// a mechanic linked into it still can. Nobody else can.
     /// </summary>
-    private bool CanSelfControl(EntityUid body, EntityUid user)
+    private bool CanControl(EntityUid body, EntityUid user)
     {
         if (user != body)
-            return true;
+            return MayUse(body, user);
 
         var refusal = _mobState.IsDead(body) ? "wg-chassis-panel-refuse-dead"
             : _shutdown.IsShutDown(body) ? "wg-chassis-panel-refuse-shutdown"
@@ -365,6 +382,36 @@ public sealed partial class WGChassisPanelSystem
         return true;
     }
 
+    /// <summary>Leaves running software out of the owner's readout, or shows it again. Damage always shows.</summary>
+    public bool SetMuteSoftware(EntityUid body, bool on, EntityUid user)
+    {
+        if (!TryComp(body, out WGChassisComponent? chassis) || chassis.MuteSoftware == on)
+            return false;
+
+        chassis.MuteSoftware = on;
+        Dirty(body, chassis);
+        if (TryComp(body, out WolfmedSyntheticHudComponent? readout))
+            _hud.Refresh((body, readout));
+
+        _audio.PlayPvs(OverclockSound, body);
+        _popup.PopupEntity(Loc.GetString(on ? "wg-chassis-mute-software-on" : "wg-chassis-mute-software-off"), body, user);
+        PushState(body);
+        return true;
+    }
+
+    /// <summary>Silences the low battery warning, or lets it sound again. The message shows either way.</summary>
+    public bool SetMuteBattery(EntityUid body, bool on, EntityUid user)
+    {
+        if (!TryComp(body, out WGChassisComponent? chassis) || chassis.MuteBattery == on)
+            return false;
+
+        chassis.MuteBattery = on;
+        Dirty(body, chassis);
+        _popup.PopupEntity(Loc.GetString(on ? "wg-chassis-mute-battery-on" : "wg-chassis-mute-battery-off"), body, user);
+        PushState(body);
+        return true;
+    }
+
     /// <summary>Why the servos can't (or can't stay) overclocked right now, as a loc key; null when they can.</summary>
     private string? OverclockBlocker(EntityUid body)
     {
@@ -423,11 +470,13 @@ public sealed partial class WGChassisPanelSystem
             _battery.ChangeCharge(cell.Value.Owner, -drain, cell.Value.Comp);
         }
 
+        var heat = new WGOverclockHeatEvent(OverclockHeat);
+        RaiseLocalEvent(body, ref heat);
         var carriers = _body.WgCarriers(body);
-        foreach (var (part, bodyPart) in _body.GetBodyChildren(body))
+        foreach (var (part, bodyPart) in Heated(body))
         {
             if (bodyPart.PartType == BodyPartType.Torso || carriers.Exists(carrier => carrier.Id == part))
-                _wounds.CreateOrMergeWound(part, OverheatingWound, OverclockHeat);
+                _wounds.CreateOrMergeWound(part, OverheatingWound, heat.Heat);
         }
 
         Overheat(body);
@@ -467,6 +516,23 @@ public sealed partial class WGChassisPanelSystem
         {
             _damageRouting.TryApplyPartDamage(body, torso, new DamageSpecifier(_prototypes.Index(CookDamageType), OverclockCookDamage));
             break;
+        }
+    }
+
+    /// <summary>The body's parts, with the one that software sends the torso's heat into standing in for the torso.</summary>
+    private IEnumerable<(EntityUid Id, BodyPartComponent Component)> Heated(EntityUid body)
+    {
+        foreach (var (part, bodyPart) in _body.GetBodyChildren(body))
+        {
+            if (bodyPart.PartType != BodyPartType.Torso)
+            {
+                yield return (part, bodyPart);
+                continue;
+            }
+
+            var heat = new WGChassisHeatEvent(part, OverclockHeat);
+            RaiseLocalEvent(body, ref heat);
+            yield return (heat.Part, bodyPart);
         }
     }
 

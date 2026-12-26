@@ -107,6 +107,7 @@ public sealed partial class WolfmedLifeSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedJitteringSystem _jitter = default!;
     [Dependency] private MovementSpeedModifierSystem _movement = default!;
+    [Dependency] private Content.Server._WG.InnateOrgans.OrganDrawbackSystem _drawbacks = default!;
 
     private readonly WGTickBuckets _due = new();
 
@@ -669,6 +670,28 @@ public sealed partial class WolfmedLifeSystem : EntitySystem
     public float DrainRate(EntityUid body, Entity<WolfmedBrainComponent> brain, out WolfmedCauseSource source)
     {
         var cpr = InCpr(body);
+        var rate = DrainRate(body, brain, cpr, false, out source);
+        if (rate <= 0f)
+            return rate;
+
+        var ev = new WolfmedBrainHoldEvent();
+        RaiseLocalEvent(body, ref ev);
+        if (ev.Factor >= 1f)
+            return rate;
+
+        // A hold never adds up with CPR, a cold brain or a stimulant: it is measured against the drain with none of them,
+        // and the slower of the two counts.
+        var held = DrainRate(body, brain, false, true, out var heldSource) * ev.Factor;
+        if (held >= rate)
+            return rate;
+
+        source = heldSource;
+        return held;
+    }
+
+    /// <summary>The drain with or without CPR. A bare one leaves out what cold and stimulants take off it as well.</summary>
+    private float DrainRate(EntityUid body, Entity<WolfmedBrainComponent> brain, bool cpr, bool bare, out WolfmedCauseSource source)
+    {
         var breaths = cpr && InCprWithBreaths(body);
         var worst = 0f;
         var airway = 0f; // What chest compressions alone cannot slow.
@@ -774,6 +797,9 @@ public sealed partial class WolfmedLifeSystem : EntitySystem
 
         if (worst <= 0f)
             return 0f;
+
+        if (bare)
+            return worst;
 
         var cold = ColdFactor(brain, body);
         worst *= cold;
@@ -1020,6 +1046,9 @@ public sealed partial class WolfmedLifeSystem : EntitySystem
     /// </summary>
     public float BloodRegenFactor(EntityUid body)
     {
+        if (_drawbacks.IsLeaking(body)) // a leaky pump makes no fluid while it loses it
+            return 0f;
+
         if (!OwnsDeath(body))
             return 1f;
 

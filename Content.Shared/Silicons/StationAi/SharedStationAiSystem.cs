@@ -30,6 +30,7 @@ using Robust.Shared.Timing;
 using System.Diagnostics.CodeAnalysis;
 using Content.Shared._CorvaxNext.Silicons.Borgs;
 using Content.Shared._WG.Performance; // WOLFGATE(Performance)
+using Content.Shared._WG.Cyborgs; // WOLFGATE(Cyborgs)
 
 namespace Content.Shared.Silicons.StationAi;
 
@@ -225,7 +226,12 @@ public abstract partial class SharedStationAiSystem : EntitySystem
 
         var targetTile = Maps.LocalToTile(targetXform.GridUid.Value, grid, targetXform.Coordinates);
 
-        args.InRange = _vision.IsAccessible((targetXform.GridUid.Value, broadphase, grid), targetTile);
+        // WOLFGATE(Performance) START: also asked while open windows are checked on several threads, and the vision has one set of buffers
+        lock (_vision)
+        {
+            args.InRange = _vision.IsAccessible((targetXform.GridUid.Value, broadphase, grid), targetTile);
+        }
+        // WOLFGATE END
     }
 
 
@@ -430,6 +436,7 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         if (proto != null)
         {
             ent.Comp.RemoteEntity = SpawnAtPosition(proto, coords.Value);
+            EnsureComp<WGAiEyeComponent>(ent.Comp.RemoteEntity.Value).Core = ent; // WOLFGATE(Cyborgs): the core hears when its eye is deleted
             Dirty(ent);
         }
 
@@ -554,6 +561,11 @@ public abstract partial class SharedStationAiSystem : EntitySystem
 
         entity.Comp.Enabled = value;
         Dirty(entity);
+
+        // WOLFGATE(Cyborgs) START: a cut AI wire also takes away the window an AI has open
+        if (!value)
+            WGCloseAiWindows(entity);
+        // WOLFGATE END
 
         return true;
     }
