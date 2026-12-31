@@ -570,7 +570,7 @@
     shape: circle
     radarColor: "#FFFFFF"
   - type: TimedDespawn
-    lifetime: 4
+    lifetime: 5.2 # WolfGate : Range Buff 1160m to 1508m
   - type: PointLight
     color: "#FCBA03"
   - type: ExplodeOnTrigger
@@ -610,7 +610,7 @@
     shape: circle
     radarColor: "#FFFFFF"
   - type: TimedDespawn
-    lifetime: 4
+    lifetime: 5.2 # WolfGate : Range Buff 1160m to 1508m
   - type: PointLight
     color: "#FCBA03"
   - type: ExplodeOnTrigger
