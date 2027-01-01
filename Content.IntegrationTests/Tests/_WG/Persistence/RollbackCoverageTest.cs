@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using Content.Server._WG.SideServer;
 using Content.Server.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,7 +20,7 @@ public sealed class RollbackCoverageTest
         "profile_component", "profile_item", "wayfarer_safety_deposit_box", "wayfarer_safety_deposit_box_item",
         "wolfgate_bank_ledger", "wolfgate_character_faction", "wolfgate_company", "wolfgate_company_ledger",
         "wolfgate_company_licence", "wolfgate_company_member", "wolfgate_company_rank", "wolfgate_contract_standing",
-        "wolfgate_contract_story",
+        "wolfgate_contract_story", "wolfgate_shard", "wolfgate_side_mail", "wolfgate_side_total", "wolfgate_side_wallet",
     };
 
     /// <summary>Tables a rollback doesn't touch, by reason.</summary>
@@ -34,10 +35,22 @@ public sealed class RollbackCoverageTest
         "wolfgate_ahelp_ticket", "wolfgate_body_rig_sharing_ban", "wolfgate_company_notice",
         "wolfgate_player_position",
 
+        // What staff changed about a server's settings, and who did.
+        "wolfgate_dial", "wolfgate_dial_change",
+
+        // Which servers share the database and who holds each account. Out of date the moment a server stops.
+        "wolfgate_account_lease", "wolfgate_side_server",
+
+        // Counts of what weapons did in fights. No row belongs to a player or says who fought.
+        "wolfgate_balance_fight",
+
         // Chosen in the character editor or the options, and worth nothing.
         "antag", "company_members", "consent_freetext_read_receipt", "consent_settings", "consent_toggle", "job",
         "profile_loadout", "profile_loadout_group", "profile_role_loadout", "trait", "wolfgate_nano_chat_number",
         "wolfgate_ship_command_preset",
+
+        // Whom players hid from their own ghost. Only staff undo one, so a rollback must not.
+        "wolfgate_ghost_hide",
 
         // What players made or wrote. Losing it would be worse than keeping it.
         "wolfgate_body_rig", "wolfgate_body_rig_entry", "wolfgate_chronicle_entry", "wolfgate_custom_marking",
@@ -69,12 +82,31 @@ public sealed class RollbackCoverageTest
             "genitals", "scream_voice", "laugh_voice", "headshot_url", "mismatched_parts", "custom_markings",
             "body_rig", "body_rig_underwear", "hidden_underwear", "marking_glow", "cyborg_description", "leg_stance",
             "biotype", "blood_color", "blood_chemistry", "chat_font", "voice_color", "combat_music",
-            "typing_indicator", "message_sound", "speech_voice", "innate_organs",
+            "typing_indicator", "message_sound", "speech_voice", "innate_organs", "walking_sound",
         }),
         ["preference"] = (new[] { "mono_coins" }, new[] { "preference_id", "user_id", "selected_character_slot", "admin_ooc_color" }),
     };
 
     private const string Help = "See Docs/_WG/Persistence/README.md: a rollback has to put it back, or there has to be a reason not to.";
+
+    /// <summary>
+    /// Everything a rollback puts back is of value, so a side server (_WG/SideServer) either refuses to write it or it is
+    /// money it may write. Fails for a new table or column of value until somebody decided which.
+    /// </summary>
+    [Test]
+    public void ASideServerKnowsWhatItMayNotWrite()
+    {
+        var value = RolledBack.Concat(Mixed.SelectMany(table => table.Value.RolledBack.Select(column => $"{table.Key}.{column}")));
+        var decided = WGSideWriteGuard.Refused
+            .Concat(WGSideWriteGuard.RefusedColumns.SelectMany(table => table.Value.Select(column => $"{table.Key}.{column}")))
+            .Concat(WGSideWriteGuard.Allowed)
+            .ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(decided, Is.EquivalentTo(value), "WGSideWriteGuard has to list it under Refused or RefusedColumns, or under Allowed with a reason.");
+            Assert.That(decided, Is.Unique);
+        });
+    }
 
     [Test]
     public void EverythingKeptBetweenRoundsIsAccountedFor()

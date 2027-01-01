@@ -1,4 +1,4 @@
-# The Visor tab of the character creator. For an IPC it is the Screen tab, and $kind is screen.
+# The Visor tab of the character creator, for Protogens, Synths and synthetic bodies. For an IPC it is the Screen tab, and $kind is screen.
 wg-visor-tab = { $kind ->
     [screen] Screen
     *[visor] Visor
@@ -11,13 +11,15 @@ wg-visor-own-tooltip = { $kind ->
     [screen] It takes the place of your screen marking. Untick it to go back to the marking.
     *[visor] It takes the place of your visor marking. Untick it to go back to the marking.
 }
+# For a species without a visor marking, whose synthetic bodies can have one.
+wg-visor-own-tooltip-bare = It covers your eyes and mouth and lies over your snout. Untick it to have your own face back.
 wg-visor-note = { $kind ->
     [screen] Pick a mood below to see its face and change it. The preview of your character shows the same mood. A reboot, low charge or a shutdown shows over any of them. Helmets and cloaks hide the screen.
     *[visor] Pick a mood below to see its face and change it. The preview of your character shows the same mood. Masks, helmets and cloaks hide the visor.
 }
 wg-visor-note-body = { $kind ->
-    [screen] Your custom body has no screen. In Character Studio, pick the part that is its screen and tick Screen. What you change here is saved until then.
-    *[visor] Your custom body has no visor. In Character Studio, pick the part that is its screen and tick Visor. What you change here is saved until then.
+    [screen] Your custom body has no screen. In Character Studio, pick the part that is its screen and tick Is the Screen. What you change here is saved until then.
+    *[visor] Your custom body has no visor. In Character Studio, pick the part that is its screen and tick Is the Visor. What you change here is saved until then.
 }
 wg-visor-note-head = This head has no screen. Pick a monitor head under Markings, in the chassis category, and your screen shows on it. What you change here is saved until then.
 wg-visor-drawn = { $kind ->
@@ -40,8 +42,8 @@ wg-visor-part = { $kind ->
     *[visor] Visor
 }
 wg-visor-studio = { $kind ->
-    [screen] Screen
-    *[visor] Visor
+    [screen] Is the Screen
+    *[visor] Is the Visor
 }
 wg-visor-studio-tooltip = { $kind ->
     [screen] This part's art becomes the outline of your screen. Your faces show inside it and nowhere else. A body has one screen.
@@ -52,8 +54,8 @@ wg-visor-studio-reason-kind = { $kind ->
     *[visor] Only a decoration can be the visor.
 }
 wg-visor-studio-reason-merge = { $kind ->
-    [screen] This part is the screen. Untick Screen to merge it.
-    *[visor] This part is the visor. Untick Visor to merge it.
+    [screen] This part is the screen. Untick Is the Screen to merge it.
+    *[visor] This part is the visor. Untick Is the Visor to merge it.
 }
 wg-visor-studio-edit = Edit Faces and Screen
 wg-visor-studio-edit-tooltip = { $kind ->

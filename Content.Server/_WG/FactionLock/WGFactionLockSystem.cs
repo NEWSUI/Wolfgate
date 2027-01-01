@@ -56,6 +56,7 @@ public sealed partial class WGFactionLockSystem : EntitySystem
         base.Initialize();
         _log = Logger.GetSawmill("wg.factionlock");
         _players.PlayerStatusChanged += OnPlayerStatus;
+        _admins.OnPermsChanged += OnPermsChanged;
         // Joining waits for user data, so no job is checked against locks that haven't loaded; a failed load kicks the player.
         _userDb.AddOnLoadPlayer(LoadPlayer);
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawned);
@@ -68,6 +69,7 @@ public sealed partial class WGFactionLockSystem : EntitySystem
     {
         base.Shutdown();
         _players.PlayerStatusChanged -= OnPlayerStatus;
+        _admins.OnPermsChanged -= OnPermsChanged;
     }
 
     /// <summary>Waits for all in-flight database loads and writes; for tests and admin commands.</summary>
@@ -99,19 +101,37 @@ public sealed partial class WGFactionLockSystem : EntitySystem
     }
 
     /// <summary>Whether some job locks characters to <paramref name="faction"/>, so a lock to it can be honoured.</summary>
-    public bool IsLockableFaction(string faction) =>
-        _prototypes.EnumeratePrototypes<JobPrototype>().Any(job => WGFactionLockPolicy.LockedFactionOf(job.AssignedCompany.Id) == faction);
+    public bool IsLockableFaction(string faction) => WGFactionLockPolicy.LockableFactions(_prototypes).Contains(faction);
 
     /// <summary>
     /// Admin override: sets a character slot's faction lock, or clears it when <paramref name="faction"/> is null,
-    /// and refreshes the online client. Returns null when the slot holds no character.
+    /// and refreshes the online client. Returns null when the slot holds no character. It checks and logs nothing; what
+    /// staff do goes through <see cref="ChangeLockAsync"/>.
     /// </summary>
-    public Task<WGStoredCharacterFaction?> SetLockAsync(NetUserId user, int slot, string? faction) =>
-        Serialize<WGStoredCharacterFaction?>(user, async () =>
+    public async Task<WGStoredCharacterFaction?> SetLockAsync(NetUserId user, int slot, string? faction)
+    {
+        var (_, before) = await StoreLockAsync(user, slot, faction, _ => WGFactionLockOutcome.Done);
+        ReloadPanels(user);
+        return before == null ? null : before with { Faction = faction };
+    }
+
+    /// <summary>
+    /// Stores a lock after the player's earlier lock work if <paramref name="check"/> says Done about the character as it
+    /// is right before. Returns that character, or null when the slot holds none.
+    /// </summary>
+    private Task<(WGFactionLockOutcome Outcome, WGStoredCharacterFaction? Before)> StoreLockAsync(NetUserId user, int slot,
+        string? faction, Func<WGStoredCharacterFaction, WGFactionLockOutcome> check) =>
+        Serialize<(WGFactionLockOutcome, WGStoredCharacterFaction?)>(user, async () =>
         {
-            var entry = (await _db.GetCharacterFactionLocksAsync(user.UserId)).FirstOrDefault(d => d.Slot == slot);
+            if (_side.IsSide)
+                return (WGFactionLockOutcome.NoRights, null);
+
+            var entry = (await ReadLocksAsync(user)).FirstOrDefault(d => d.Slot == slot);
             if (entry == null)
-                return null;
+                return (WGFactionLockOutcome.NoCharacter, null);
+            var outcome = check(entry);
+            if (outcome != WGFactionLockOutcome.Done)
+                return (outcome, entry);
             await _db.SetCharacterFactionLockAsync(entry.ProfileId, faction);
             Bump(user, slot);
             if (_locks.TryGetValue(user, out var bySlot))
@@ -123,13 +143,14 @@ public sealed partial class WGFactionLockSystem : EntitySystem
             }
             if (_players.TryGetSessionById(user, out var session))
                 SendState(session);
-            return entry with { Faction = faction };
+            return (WGFactionLockOutcome.Done, entry);
         });
 
     /// <summary>Drops a deleted character's cached lock and any queued spawn write, so a new character in that slot starts unlocked.</summary>
     public void ForgetSlot(NetUserId user, int slot)
     {
         Bump(user, slot);
+        MarkStale(user);
         if (!_locks.TryGetValue(user, out var bySlot) || !bySlot.Remove(slot))
             return;
         if (_players.TryGetSessionById(user, out var session))
@@ -157,7 +178,7 @@ public sealed partial class WGFactionLockSystem : EntitySystem
             await Retry(async () => stored = await _db.GetCharacterFactionLocksAsync(session.UserId.UserId, cancel));
             cancel.ThrowIfCancellationRequested();
             // Retire only old Underground locks, in the same queue as admin changes and spawns.
-            foreach (var legacy in stored.Where(e => e.Faction == "WGUnderground"))
+            foreach (var legacy in stored.Where(e => e.Faction == "WGUnderground" && !_side.IsSide))
                 await Retry(() => _db.SetCharacterFactionLockAsync(legacy.ProfileId, null, cancel));
 
             var locks = stored.Where(e => e.Faction is not (null or "WGUnderground")).ToDictionary(e => e.Slot, e => e.Faction!);
@@ -170,9 +191,12 @@ public sealed partial class WGFactionLockSystem : EntitySystem
             SendState(session);
         });
 
+    [Dependency] private Content.Server._WG.SideServer.WGSideServerManager _side = default!;
+
     private void OnPlayerSpawned(PlayerSpawnCompleteEvent args)
     {
-        if (!_cfg.GetCVar(WGFactionLockCVars.Record) || args.JobId == null || !_prototypes.TryIndex<JobPrototype>(args.JobId, out var job))
+        // A side server honours locks and makes none.
+        if (_side.IsSide || !_cfg.GetCVar(WGFactionLockCVars.Record) || args.JobId == null || !_prototypes.TryIndex<JobPrototype>(args.JobId, out var job))
             return;
         if (WGFactionLockPolicy.LockedFactionOf(job.AssignedCompany.Id) is not { } faction)
             return;
@@ -195,6 +219,7 @@ public sealed partial class WGFactionLockSystem : EntitySystem
 
         // First spawn into a locked faction permanently binds this character until an admin resets it.
         bySlot[slot] = faction;
+        MarkStale(user);
         SendState(args.Player);
         QueuePersist(user, slot, faction);
         var display = WGFactionLockPolicy.DisplayName(faction, _prototypes);

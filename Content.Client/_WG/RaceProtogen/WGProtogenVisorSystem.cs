@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.BodyRig;
+using Content.Client._WG.MadeSprites;
 using Content.Client.Clickable;
 using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.Genitals.Events;
@@ -14,7 +15,6 @@ using Robust.Client.Input;
 using Robust.Client.Player;
 using Robust.Client.UserInterface;
 using Robust.Shared.Configuration;
-using Robust.Shared.ContentPack;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -48,7 +48,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     [Dependency] private IInputManager _input = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
-    [Dependency] private IResourceManager _resources = default!;
+    [Dependency] private WGMadeSprites _maker = default!;
     [Dependency] private IUserInterfaceManager _ui = default!;
     [Dependency] private SpriteSystem _sprite = default!;
 
@@ -89,7 +89,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        _sprites = new WGVisorSprites(_prototypes, BodyRigResources.For(_resources), _clicks, Log);
+        _sprites = new WGVisorSprites(_prototypes, _maker, _clicks, Log);
         SubscribeLocalEvent<WGProtogenVisorComponent, AfterAutoHandleStateEvent>(OnState);
         SubscribeLocalEvent<WGProtogenVisorComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGProtogenVisorComponent, HumanoidMarkingsAppliedEvent>(OnMarkingsApplied);
@@ -142,6 +142,18 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     {
         _waiting.Remove(ent);
         _last.Remove(ent);
+
+        // A body that turns to flesh goes on without one, and has its eyes back.
+        if (TerminatingOrDeleted(ent) || !TryComp<SpriteComponent>(ent, out var sprite) || !TryComp<HumanoidAppearanceComponent>(ent, out var humanoid))
+            return;
+
+        HideOwn((ent.Owner, sprite));
+        RemoveBodyLayers((ent.Owner, sprite));
+        if (!_bodies.IsWorn(ent) && _sprite.LayerMapTryGet((ent.Owner, sprite), HumanoidVisualLayers.Eyes, out var eyes, false))
+        {
+            var hidden = humanoid.HiddenLayers.ContainsKey(HumanoidVisualLayers.Eyes) || humanoid.PermanentlyHidden.Contains(HumanoidVisualLayers.Eyes);
+            _sprite.LayerSetVisible((ent.Owner, sprite), eyes, !hidden);
+        }
     }
 
     /// <summary>The sprite to show: the one that is ready, or the last one while the body waits for its own.</summary>

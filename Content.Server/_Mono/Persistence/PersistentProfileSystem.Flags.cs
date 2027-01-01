@@ -34,8 +34,10 @@ public sealed partial class PersistentProfileSystem : EntitySystem
         if (!TryGetProfile(uid, out var session, out var slot, out var profile) || profile.Flags.Contains(key))
             return false;
 
-        var flags = new List<string>(profile.Flags) { key };
-        SaveProfile(session, slot, profile.WithPersistentData(flags, profile.Components, profile.Items));
+        // WOLFGATE(ProfileSaves): each change is made to the lists as they are when it is saved
+        SaveProfile(session, slot, latest => latest.Flags.Contains(key)
+            ? null
+            : latest.WithPersistentData(new List<string>(latest.Flags) { key }, latest.Components, latest.Items));
         return true;
     }
 
@@ -44,11 +46,16 @@ public sealed partial class PersistentProfileSystem : EntitySystem
         if (!TryGetProfile(uid, out var session, out var slot, out var profile))
             return false;
 
-        var flags = new List<string>(profile.Flags);
-        if (!flags.Remove(key))
+        // WOLFGATE(ProfileSaves) START: each change is made to the lists as they are when it is saved
+        if (!profile.Flags.Contains(key))
             return false;
 
-        SaveProfile(session, slot, profile.WithPersistentData(flags, profile.Components, profile.Items));
+        SaveProfile(session, slot, latest =>
+        {
+            var flags = new List<string>(latest.Flags);
+            return flags.Remove(key) ? latest.WithPersistentData(flags, latest.Components, latest.Items) : null;
+        });
+        // WOLFGATE END
         return true;
     }
 
@@ -79,15 +86,24 @@ public sealed partial class PersistentProfileSystem : EntitySystem
         return true;
     }
 
-    private void SaveProfile(ICommonSession session, int slot, HumanoidCharacterProfile profile)
+    // WOLFGATE(ProfileSaves): takes the change, not a profile worked out before a payment was saved
+    private void SaveProfile(ICommonSession session, int slot, Func<HumanoidCharacterProfile, HumanoidCharacterProfile?> edit)
     {
+        // WOLFGATE(SideServer) START: flags, items and components are the main server's to save
+        if (_wgSide.IsSide)
+        {
+            _sawmill.Warning($"Persistent data of {session.UserId} was not changed: this is a side server.");
+            return;
+        }
+        // WOLFGATE END
+
         _ = SaveProfileAsync();
 
         async Task SaveProfileAsync()
         {
             try
             {
-                await _preferences.SetProfile(session.UserId, slot, profile);
+                await _preferences.EditProfile(session.UserId, slot, edit); // WOLFGATE(ProfileSaves)
             }
             catch (Exception e)
             {
